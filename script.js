@@ -8,6 +8,7 @@ var db = firebase.database();
 
 let pedidos = {};
 let gastos = {};
+let editandoId = null;
 
 db.ref("pedidos").on("value", snapshot => {
   pedidos = snapshot.val() || {};
@@ -34,9 +35,46 @@ function addPedido() {
 
   if (!cliente || !valor) return;
 
-  db.ref("pedidos").push({
-    cliente, servico, valor, responsavel, status, data
-  });
+  if (editandoId) {
+    db.ref("pedidos/" + editandoId).update({
+      cliente, servico, valor, responsavel, status, data
+    });
+    editandoId = null;
+    document.getElementById("btnPedido").innerText = "Adicionar Pedido";
+  } else {
+    db.ref("pedidos").push({
+      cliente, servico, valor, responsavel, status, data
+    });
+  }
+
+  limparCampos();
+}
+
+function editarPedido(id) {
+  let p = pedidos[id];
+
+  document.getElementById("cliente").value = p.cliente;
+  document.getElementById("servico").value = p.servico;
+  document.getElementById("valorPedido").value = p.valor;
+  document.getElementById("responsavel").value = p.responsavel;
+  document.getElementById("status").value = p.status;
+  document.getElementById("dataPedido").value = p.data;
+
+  editandoId = id;
+  document.getElementById("btnPedido").innerText = "Salvar Edição";
+}
+
+function deletarPedido(id) {
+  if (confirm("Deseja excluir esse serviço?")) {
+    db.ref("pedidos/" + id).remove();
+  }
+}
+
+function limparCampos() {
+  document.getElementById("cliente").value = "";
+  document.getElementById("servico").value = "";
+  document.getElementById("valorPedido").value = "";
+  document.getElementById("dataPedido").value = "";
 }
 
 function addGasto() {
@@ -49,39 +87,6 @@ function addGasto() {
 
   db.ref("gastos").push({
     desc, valor, quem, data
-  });
-}
-
-// EDITAR GASTO (ÚNICO BOTÃO)
-function editarGasto(id) {
-  let g = gastos[id];
-
-  let novaDesc = prompt("Descrição:", g.desc);
-  let novoValor = prompt("Valor (coloque 0 para apagar):", g.valor);
-
-  if (parseFloat(novoValor) === 0) {
-    db.ref("gastos/" + id).remove();
-  } else {
-    db.ref("gastos/" + id).update({
-      desc: novaDesc,
-      valor: parseFloat(novoValor)
-    });
-  }
-}
-
-function deletarPedido(id) {
-  db.ref("pedidos/" + id).remove();
-}
-
-function editarPedido(id) {
-  let p = pedidos[id];
-
-  let novoCliente = prompt("Cliente:", p.cliente);
-  let novoValor = prompt("Valor:", p.valor);
-
-  db.ref("pedidos/" + id).update({
-    cliente: novoCliente,
-    valor: parseFloat(novoValor)
   });
 }
 
@@ -103,7 +108,6 @@ function atualizar() {
 
     if (p.status === "Pago") {
       totalFat += p.valor;
-
       if (p.responsavel === "Antônio") antonio += p.valor;
       else lucas += p.valor;
     }
@@ -115,7 +119,7 @@ function atualizar() {
       📅 ${formatarData(p.data)}<br>
 
       <button onclick="editarPedido('${id}')">Editar</button>
-      <button onclick="deletarPedido('${id}')">Apagar</button>
+      <button onclick="deletarPedido('${id}')">Excluir</button>
       </li>
     `;
   }
@@ -131,9 +135,7 @@ function atualizar() {
     listaGastos.innerHTML += `
       <li>
       ${g.desc} - R$${g.valor}<br>
-      ${g.quem} | 📅 ${formatarData(g.data)}<br>
-
-      <button onclick="editarGasto('${id}')">Editar</button>
+      ${g.quem} | 📅 ${formatarData(g.data)}
       </li>
     `;
   }
