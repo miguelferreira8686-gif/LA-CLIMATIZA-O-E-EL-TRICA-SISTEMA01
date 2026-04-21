@@ -71,7 +71,6 @@ li {
 .resumo-grid {
   display: flex;
   gap: 20px;
-  margin-top: 10px;
 }
 
 .box {
